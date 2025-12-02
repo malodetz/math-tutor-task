@@ -2,12 +2,13 @@ from langgraph.graph import StateGraph
 from .nodes import *
 from ..tools import make_math_tool
 
+from ..base.base_graph import BaseGraph
 
 
-class SolverSubgraph():
-    def __init__(self, model1, model2):
-        self.model1 = model1
-        self.model2 = model2
+
+class SolverSubgraph(BaseGraph):
+    def __init__(self, model1=None, model2=None):
+        super().__init__(model1=model1, model2=model2)
 
     def build_graph(self):
         tools = [make_math_tool(self.model2)]
@@ -15,7 +16,6 @@ class SolverSubgraph():
 
         agent_builder = StateGraph(ChatState)
 
-        #agent_builder.add_node("supervisor", make_supervisor_node(model_with_tools), destinations=('main_node', ))
         agent_builder.add_node("tool", make_tool_node(tools))
         agent_builder.add_node("not_math_problem_node", not_math_problem_node)
         agent_builder.add_node("math_problem_node", math_problem_node)

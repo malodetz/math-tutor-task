@@ -1,11 +1,13 @@
 from langgraph.graph import StateGraph
 from .nodes import *
 
+from ..base.base_graph import BaseGraph
 
-class NextHintSubgraph():
-    def __init__(self, model1, model2):
-        self.model1 = model1
-        self.model2 = model2
+
+
+class NextHintSubgraph(BaseGraph):
+    def __init__(self, model1=None):
+        super().__init__(model1=model1)
 
     def build_graph(self,):
         builder = StateGraph(ChatState)
