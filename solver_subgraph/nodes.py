@@ -92,5 +92,6 @@ def not_math_problem_node(state: ChatState):
 def math_problem_node(state: ChatState):
     return Command(
         goto='ask_mode_node',
-        graph=Command.PARENT
+        graph=Command.PARENT,
+        update=dict(state)
     )
