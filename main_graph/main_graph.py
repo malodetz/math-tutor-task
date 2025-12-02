@@ -4,7 +4,7 @@ from ..state import ChatState
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
-from .nodes import wait_for_problem_node, ask_mode_node, full_solution_node, make_validate_problem_node
+from .nodes import wait_for_problem_node, ask_mode_node, full_solution_node
 from ..solver_subgraph.graph import SolverSubgraph
 from ..next_hint_subgraph.graph import NextHintSubgraph
 
@@ -24,7 +24,7 @@ class MathTutorGraph:
 
         self.graph = self.build_graph()
 
-        self.show_nodes = {"next_hint_node", "full_solution_node", 'explainer_node', 'ask_mode_node'}
+        self.show_nodes = {"next_hint_node", "full_solution_node", 'explainer_node', 'ask_mode_node', 'main_node'}
         self._seen_interrupt_ids_by_thread: dict[str, set[str]] = {}
 
     def build_graph(self):
@@ -34,17 +34,17 @@ class MathTutorGraph:
         solver_subgraph = SolverSubgraph(self.model1, self.model2).build_graph()
         next_hint_subgraph = NextHintSubgraph(self.model1, self.model2).build_graph()
 
-        graph_builder.add_node("make_validate_problem_node", make_validate_problem_node(self.model1), destinations=('wait_for_problem_node', 'solver_subgraph'))
-        graph_builder.add_node("wait_for_problem_node", wait_for_problem_node, destinations=('make_validate_problem_node', 'wait_for_problem_node'))
+        #graph_builder.add_node("make_validate_problem_node", make_validate_problem_node(self.model1), destinations=('wait_for_problem_node', 'solver_subgraph'))
+        graph_builder.add_node("wait_for_problem_node", wait_for_problem_node, destinations=('solver_subgraph', 'wait_for_problem_node'))
         graph_builder.add_node("ask_mode_node", ask_mode_node, destinations=('next_hint_subgraph', 'full_solution_node', 'ask_mode_node'))
-        graph_builder.add_node("solver_subgraph", solver_subgraph)
+        graph_builder.add_node("solver_subgraph", solver_subgraph, destinations=('wait_for_problem_node', 'ask_mode_node'))
         graph_builder.add_node("next_hint_subgraph", next_hint_subgraph)
         graph_builder.add_node("full_solution_node", full_solution_node)
         
         graph_builder.set_entry_point('wait_for_problem_node')
-        graph_builder.add_edge('wait_for_problem_node', 'make_validate_problem_node')
-        #graph_builder.add_edge('wait_for_problem_node', 'solver_subgraph')
-        graph_builder.add_edge('solver_subgraph', 'ask_mode_node')
+        #graph_builder.add_edge('wait_for_problem_node', 'make_validate_problem_node')
+        graph_builder.add_edge('wait_for_problem_node', 'solver_subgraph')
+        #graph_builder.add_edge('solver_subgraph', 'ask_mode_node')
         graph_builder.add_edge('next_hint_subgraph', 'wait_for_problem_node')
         graph_builder.add_edge('full_solution_node', 'wait_for_problem_node')
 
@@ -159,3 +159,6 @@ class MathTutorGraph:
         config = self.create_config(thread_id)
         snapshot = self.graph.get_state(config=config, subgraphs=subgraphs)
         return snapshot.values
+
+    def draw_graph(self, ):
+        pass

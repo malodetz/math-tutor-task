@@ -64,8 +64,10 @@ def make_main_node(model):
             [
             SystemMessage(
                 content="""
-                    You are a math tutor. You should route the recieved math problem to `math_solver` tool.
-                    Do not try to solve the problem on your own
+                    You are a math tutor.
+                    1. You should route the recieved math problem to `math_solver` tool. Do not try to solve the problem on your own.
+                    2. If the user message does not contain math problem, response him properly,
+                    but in the end say to him something like that you can answer only on math problems 
                 """
             )
             ] + messages
@@ -73,10 +75,22 @@ def make_main_node(model):
         return {'messages': [output]}
     return main_node
 
-def should_continue(state: ChatState) -> Literal["tool", END]:
+def should_continue(state: ChatState) -> Literal["tool", "not_math_problem_node"]:
     """ Decide if we should continue the loop or stop based upon whether the LLM made a tool call"""
     messages = state["messages"]
     last_message = messages[-1]
     if last_message.tool_calls:
         return "tool"
-    return END
+    return "not_math_problem_node"
+
+def not_math_problem_node(state: ChatState):
+    return Command(
+        goto='wait_for_problem_node',
+        graph=Command.PARENT
+    )
+  
+def math_problem_node(state: ChatState):
+    return Command(
+        goto='ask_mode_node',
+        graph=Command.PARENT
+    )

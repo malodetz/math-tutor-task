@@ -17,6 +17,8 @@ class SolverSubgraph():
 
         #agent_builder.add_node("supervisor", make_supervisor_node(model_with_tools), destinations=('main_node', ))
         agent_builder.add_node("tool", make_tool_node(tools))
+        agent_builder.add_node("not_math_problem_node", not_math_problem_node)
+        agent_builder.add_node("math_problem_node", math_problem_node)
         agent_builder.add_node("hint_node", make_hint_node(model_with_tools))
         agent_builder.add_node("main_node", make_main_node(model_with_tools))
 
@@ -24,10 +26,10 @@ class SolverSubgraph():
         agent_builder.add_conditional_edges(
             "main_node",
             should_continue,
-            ['tool', END]
+            ['tool', "not_math_problem_node"] # END
         )
         agent_builder.add_edge('tool', 'hint_node')
-        agent_builder.add_edge("hint_node", END)
+        agent_builder.add_edge("hint_node", "math_problem_node")
 
         agent = agent_builder.compile()
 

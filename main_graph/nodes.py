@@ -8,62 +8,62 @@ from pydantic import BaseModel
 from typing import Literal
 
 
-def make_validate_problem_node(llm):
-    """
-    LLM-классификатор как supervisor:
-    решает, идти ли в solver_subgraph или вернуть юзера обратно
-    к wait_for_problem_node.
-    """
+# def make_validate_problem_node(llm):
+#     """
+#     LLM-классификатор как supervisor:
+#     решает, идти ли в solver_subgraph или вернуть юзера обратно
+#     к wait_for_problem_node.
+#     """
 
-    SYSTEM_PROMPT = """
-    You are a strict router for a math tutor.
-    Your task is to decide where to route the user's last message.
+#     SYSTEM_PROMPT = """
+#     You are a strict router for a math tutor.
+#     Your task is to decide where to route the user's last message.
 
-    Return a JSON object with a single field `next`.
+#     Return a JSON object with a single field `next`.
 
-    Possible values:
-    - "solver_subgraph" — if the message contains a math problem or a question that
-    requires math reasoning, calculations, equations, inequalities, geometry,
-    word problems with numbers, etc.
+#     Possible values:
+#     - "solver_subgraph" — if the message contains a math problem or a question that
+#     requires math reasoning, calculations, equations, inequalities, geometry,
+#     word problems with numbers, etc.
 
-    - "wait_for_problem_node" — if the message is NOT a math problem
-    (chitchat, general questions without calculations, greetings, etc.).
-    """
+#     - "wait_for_problem_node" — if the message is NOT a math problem
+#     (chitchat, general questions without calculations, greetings, etc.).
+#     """
 
-    class ProblemRoute(BaseModel):
-        next: Literal["solver_subgraph", "wait_for_problem_node"]
+#     class ProblemRoute(BaseModel):
+#         next: Literal["solver_subgraph", "wait_for_problem_node"]
 
-    def validate_problem_node(state: ChatState) -> Command[Literal["solver_subgraph", "wait_for_problem_node"]]:
+#     def validate_problem_node(state: ChatState) -> Command[Literal["solver_subgraph", "wait_for_problem_node"]]:
         
-        # если юзер ничего не отправил
-        messages = state.get("messages", [])
-        if not messages:
-            return Command(goto="wait_for_problem_node")
+#         # если юзер ничего не отправил
+#         messages = state.get("messages", [])
+#         if not messages:
+#             return Command(goto="wait_for_problem_node")
 
-        last_message = messages[-1]
+#         last_message = messages[-1]
 
-        classifier_llm = llm.with_structured_output(ProblemRoute)
-        route = classifier_llm.invoke([
-            SystemMessage(content=SYSTEM_PROMPT),
-            last_message,
-        ])
+#         classifier_llm = llm.with_structured_output(ProblemRoute)
+#         route = classifier_llm.invoke([
+#             SystemMessage(content=SYSTEM_PROMPT),
+#             last_message,
+#         ])
 
-        goto = route.next
+#         goto = route.next
 
-        if goto == "wait_for_problem_node":
-            warning = (
-                "Сейчас я могу помогать только с **математическими задачами**...\n\n"
-            )
-            return Command(
-                goto="wait_for_problem_node",
-                update={
-                    "messages": [AIMessage(content=warning)]
-                },
-            )
+#         if goto == "wait_for_problem_node":
+#             warning = (
+#                 "Сейчас я могу помогать только с **математическими задачами**...\n\n"
+#             )
+#             return Command(
+#                 goto="wait_for_problem_node",
+#                 update={
+#                     "messages": [AIMessage(content=warning)]
+#                 },
+#             )
 
-        return Command(goto="solver_subgraph")
+#         return Command(goto="solver_subgraph")
 
-    return validate_problem_node
+#     return validate_problem_node
 
 def wait_for_problem_node(state: ChatState) -> Command:
     problem = interrupt({
@@ -74,11 +74,12 @@ def wait_for_problem_node(state: ChatState) -> Command:
         return Command(goto="wait_for_problem_node")
 
     return Command(
-        goto="make_validate_problem_node",
+        goto="solver_subgraph",
         update={"messages": [HumanMessage(content=problem)]}
     )
     
 def ask_mode_node(state: ChatState) -> Command:
+    print('inside_ask_mode_node', state.get('hints'))
     mode_choice = interrupt({
         "question": "Как ты хочешь решить задачу?",
         "options": [
@@ -97,7 +98,7 @@ def ask_mode_node(state: ChatState) -> Command:
             }
         )
 
-    if choice == '2':
+    elif choice == '2':
         return Command(
             goto='full_solution_node',
             update={
@@ -122,4 +123,10 @@ def full_solution_node(state: ChatState):
     return Command(
         update={'messages': [AIMessage(message)],},
         goto='wait_for_problem_node'
+    )
+    
+def math_problem_node(state: ChatState):
+    return Command(
+        goto='ask_mode_node',
+        # graph=Command.PARENT
     )
