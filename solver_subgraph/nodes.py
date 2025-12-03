@@ -1,9 +1,11 @@
 from pydantic import BaseModel
 from typing import List, Literal
-from ..state import ChatState
+from ..main_graph.state import ChatState
 from langgraph.types import Command
 from langchain_core.messages import SystemMessage, ToolMessage
 from langgraph.graph import StateGraph, START, END
+
+from ..prompts import HINT_SYSTEM_PROMPT, MAIN_SYSTEM_PROMPT
 
 
 def make_tool_node(tools):
@@ -18,7 +20,6 @@ def make_tool_node(tools):
             tool = tools_by_name[tool_name]
             observation = tool.invoke(tool_call["args"])
             content = observation.content
-            # content = '1. Сложи два числа. 2. Получи результат.'
             result.append(ToolMessage(content=content, tool_call_id=tool_call["id"]))
 
         if tool_name == 'math_solver':
@@ -40,18 +41,9 @@ class Hints(BaseModel):
 def make_hint_node(model):
     def hint_node(state: ChatState):
         """ Provide hints corresponding to the problem. """
-        system_prompt = """
-            You are a helpful math tutor. Analyze the step-by-step solution to the math problem "
-            "and generate concise and useful hints that help a student progress through each step. "
-            "Focus on the logic or transformation used in each step without directly giving the answer. "
-        """
-        # "Each hint should correspond to one step of the solution and help the student reason their way forward.
+        system_prompt = HINT_SYSTEM_PROMPT
         message = state['math_solution']
-        input = [
-            SystemMessage(
-            content=system_prompt
-            )
-        ] + message
+        input = [SystemMessage(content=system_prompt)] + message
         llm_with_structured_output = model.with_structured_output(Hints)
         result = llm_with_structured_output.invoke(input)
         return {'hints': [result]}
@@ -59,19 +51,10 @@ def make_hint_node(model):
 
 def make_main_node(model):
     def main_node(state: ChatState):
-        messages = state['messages']
-        output = model.invoke(
-            [
-            SystemMessage(
-                content="""
-                    You are a math tutor.
-                    1. You should route the recieved math problem to `math_solver` tool. Do not try to solve the problem on your own.
-                    2. If the user message does not contain math problem, response him properly,
-                    but in the end say to him something like that you can answer only on math problems 
-                """
-            )
-            ] + messages
-        )
+        system_prompt = MAIN_SYSTEM_PROMPT
+        messages = state['messages'] # т.к. после каждой задачи история обнуляется, можно подавать все `messages`
+        input = [SystemMessage(content=system_prompt)] + messages
+        output = model.invoke(input)
         return {'messages': [output]}
     return main_node
 
