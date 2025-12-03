@@ -48,10 +48,8 @@ class Interface:
                 ]
                 assistant_started = True
             else:
-                # дописываем/обновляем последнее сообщение ассистента
                 chat_history[-1]["content"] = answer
 
-            # стримим обновления в Gradio
             yield chat_history, got_interrupt, thread_id
 
         # если граф вообще ничего не вернул
@@ -141,3 +139,6 @@ class Interface:
             )
 
         return demo
+
+class InterfaceHTTP():
+    pass
