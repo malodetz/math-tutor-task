@@ -18,13 +18,13 @@ class NextHintSubgraph(BaseGraph):
         graph_builder.add_node("next_hint_node", next_hint_node, destinations=('output_node', 'is_hint_useful_node'))
         graph_builder.add_node("explainer_node", explainer_node)
         graph_builder.add_node("route_to_explainer_cycle", route_to_explainer_cycle,
-                         destinations=('ask_first_confusion_node', 'explain_more_or_next_hint_node'))
+                               destinations=('ask_first_confusion_node', 'explain_more_or_next_hint_node'))
         graph_builder.add_node("ask_first_confusion_node", ask_first_confusion_node)
         graph_builder.add_node("ask_more_confusion_node", ask_more_confusion_node)
         graph_builder.add_node("is_hint_useful_node", is_hint_useful_node,
-                         destinations=('next_hint_node', 'route_to_explainer_cycle'))
+                               destinations=('next_hint_node', 'route_to_explainer_cycle'))
         graph_builder.add_node("explain_more_or_next_hint_node", explain_more_or_next_hint_node,
-                         destinations=('next_hint_node', 'ask_more_confusion_node'))
+                               destinations=('next_hint_node', 'ask_more_confusion_node'))
 
         graph_builder.set_entry_point("next_hint_node")
         graph_builder.add_edge('explainer_node', 'explain_more_or_next_hint_node')

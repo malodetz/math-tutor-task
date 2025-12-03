@@ -18,9 +18,12 @@ class MathTutorGraph(BaseGraph):
         solver_subgraph = SolverSubgraph(self.model1, self.tool_system_prompt, self.model2).build_graph()
         next_hint_subgraph = NextHintSubgraph(self.model1).build_graph()
 
-        graph_builder.add_node("wait_for_problem_node", wait_for_problem_node, destinations=('solver_subgraph', 'wait_for_problem_node'))
-        graph_builder.add_node("ask_mode_node", ask_mode_node, destinations=('next_hint_subgraph', 'full_solution_node', 'ask_mode_node'))
-        graph_builder.add_node("solver_subgraph", solver_subgraph, destinations=('wait_for_problem_node', 'ask_mode_node'))
+        graph_builder.add_node("wait_for_problem_node", wait_for_problem_node,
+                               destinations=('solver_subgraph', 'wait_for_problem_node'))
+        graph_builder.add_node("ask_mode_node", ask_mode_node,
+                               destinations=('next_hint_subgraph', 'full_solution_node', 'ask_mode_node'))
+        graph_builder.add_node("solver_subgraph", solver_subgraph,
+                               destinations=('wait_for_problem_node', 'ask_mode_node'))
         graph_builder.add_node("next_hint_subgraph", next_hint_subgraph)
         graph_builder.add_node("full_solution_node", full_solution_node)
         
