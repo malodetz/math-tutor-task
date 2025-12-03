@@ -1,11 +1,19 @@
-from ..state import ChatState
 from typing import Literal
 from langgraph.types import Command, interrupt
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 
+from ..prompts import EXPLAINER_PROMPT
+from ..main_graph.state import ChatState
 
-def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'human_approval']]:
+
+EXPLAINER_TEMPLATE = ChatPromptTemplate([
+    ("system", EXPLAINER_PROMPT),
+    MessagesPlaceholder('messages')
+])
+
+
+def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_useful_node']]:
     hints = state.get("hints", [])
     hints = hints[-1].hints
     hints_index = state.get("hints_index", 0)
@@ -20,14 +28,14 @@ def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'human_ap
     message = f"💡 Подсказка номер {hints_index}: {hints[hints_index]}"
     prefix_message = "Отлично, тогда переходим к следующей подсказке!🎯" if hints_index > 0 else ""
     return Command(
-        goto='human_approval',
+        goto='is_hint_useful_node',
         update={
-            'messages': [AIMessage(f"{prefix_message}\n{message}")],
+            'messages': [AIMessage(f"{prefix_message}\n\n{message}")],
             'hints_index': hints_index + 1
         }
     )
     
-def human_approval(state: ChatState) -> Command:
+def is_hint_useful_node(state: ChatState) -> Command:
     approval = interrupt({
         "question": f"Эта подсказка тебе помогла?",
         "options": ["Да", "Нет"]
@@ -40,34 +48,8 @@ def human_approval(state: ChatState) -> Command:
 
 def make_explainer_node(model):
     """Нода, которая подробно объясняет последнюю подсказку с помощью LLM и ChatPromptTemplate."""
-
-    # 1) Описываем системный промпт через ChatPromptTemplate
-    explainer_prompt = ChatPromptTemplate.from_messages([
-        ("system", 
-            """
-            `Ты — терпеливый преподаватель математики.
-
-            Студент уже получил подсказку, но она оказалась ему непонятной.
-            Твоя задача — ПОДРОБНО объяснить именно эту подсказку простым и понятным языком.
-
-            Правила:
-            - Объясни, что означает подсказка, по шагам.
-            - Покажи, какие именно операции или преобразования нужно сделать.
-            - Разбей объяснение на логичные маленькие шаги.
-            - НЕ раскрывай полный ответ к задаче, только помоги сделать СЛЕДУЮЩИЙ шаг.
-            - Если студент написал, что именно ему непонятно, сначала ответь именно на это.
-            - Отвечай на том же языке, на котором писал студент (если он писал по-русски — по-русски).
-
-            Контекст для тебя (можешь использовать его при объяснении):
-
-            Полное решение (НЕ показывай его целиком студенту):
-            {math_solution}
-
-            Подсказка, которую нужно объяснить: `{current_hint}`
-            """.strip()),
-            MessagesPlaceholder('messages')
-    ])
-    explainer_chain = explainer_prompt | model
+    prompt_template = EXPLAINER_TEMPLATE
+    explainer_chain = prompt_template | model
 
     def explainer_node(state: ChatState):
         last_hint_index = state.get("hints_index", 0)
@@ -84,9 +66,9 @@ def make_explainer_node(model):
             "current_hint": current_hint,
             "messages": hint_dialog,
         })
-        # llm_output = AIMessage('ОБЪЯСНЯЮ')
+
         return Command(
-            goto='human_approval_2',
+            goto='explain_more_or_next_hint_node',
             update={
                 "hint_dialog": [llm_output],
                 "messages": [llm_output]}
@@ -98,7 +80,7 @@ def route_to_explainer_cycle(state):
     hint_dialog = state.get("hint_dialog", [])
     if not hint_dialog:
         return Command(goto="ask_first_confusion_node")
-    return Command(goto="human_approval_2")
+    return Command(goto="explain_more_or_next_hint_node")
 
 def ask_first_confusion_node(state):
     """Первый заход: студент ещё не получал объяснений по этой подсказке."""
@@ -114,15 +96,13 @@ def ask_first_confusion_node(state):
         }
     )
 
-def human_approval_2(state):
+def explain_more_or_next_hint_node(state):
     """
     Нода цикла объяснений:
     - показывает последнее объяснение
     - спрашивает, что делать дальше
     """
     hint_dialog = state.get('hint_dialog', [])
-    # сюда мы попадаем только если hint_dialog уже не пустой
-
     last_explanation = hint_dialog[-1].content
 
     choice = interrupt({
@@ -133,10 +113,7 @@ def human_approval_2(state):
 
     if choice == "2":
         return Command(
-            goto="next_hint_node",
-            # update={
-            #     "messages": [AIMessage("Супер! Переходим к следующей подсказке. ✨")]
-            # }
+            goto="next_hint_node"
         )
 
     return Command(goto="ask_more_confusion_node")
