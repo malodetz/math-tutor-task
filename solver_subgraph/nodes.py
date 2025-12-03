@@ -8,6 +8,7 @@ from langgraph.graph import StateGraph, START, END
 from ..prompts import HINT_SYSTEM_PROMPT, MAIN_SYSTEM_PROMPT
 
 
+
 def make_tool_node(tools):
     def tool_node(state: ChatState):
         """Performs the tool call"""
@@ -40,7 +41,7 @@ class Hints(BaseModel):
 
 def make_hint_node(model):
     def hint_node(state: ChatState):
-        """ Provide hints corresponding to the problem. """
+        """Provide hints corresponding to the problem."""
         system_prompt = HINT_SYSTEM_PROMPT
         message = state['math_solution']
         input = [SystemMessage(content=system_prompt)] + message
@@ -59,7 +60,7 @@ def make_main_node(model):
     return main_node
 
 def should_continue(state: ChatState) -> Literal["tool", "not_math_problem_node"]:
-    """ Decide if we should continue the loop or stop based upon whether the LLM made a tool call"""
+    """Decide if we should continue the loop or stop based upon whether the LLM made a tool call"""
     messages = state["messages"]
     last_message = messages[-1]
     if last_message.tool_calls:
@@ -76,5 +77,5 @@ def math_problem_node(state: ChatState):
     return Command(
         goto='ask_mode_node',
         graph=Command.PARENT,
-        update=dict(state)
+        update=dict(state) # seems kind of strange
     )

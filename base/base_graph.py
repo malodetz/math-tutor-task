@@ -7,7 +7,6 @@ class BaseGraph:
     """
     Base class for building langraph conversational graphs
     """
-
     def __init__(self, model1, tool_system_prompt=None, model2=None, show_nodes=None):
         self.model1 = model1
         self.model2 = model2 or self.model1
@@ -22,7 +21,7 @@ class BaseGraph:
     def build_graph(self):
         raise NotImplementedError
 
-    def stream_start(self, thread_id: str = "1"):
+    def stream_start(self, thread_id: str):
         """
         Запускает граф «с нуля»: отправляет пустой dict {}, чтобы сработал
         первый interrupt и вернулся вопрос про новую задачу.
@@ -36,7 +35,7 @@ class BaseGraph:
         self,
         user_message: str,
         pending_interrupt: bool,
-        thread_id: str = "1",
+        thread_id: str,
         stream_mode=['updates']
     ):
         """
@@ -69,7 +68,7 @@ class BaseGraph:
         got_interrupt = False
         answer_buffer = ""
 
-        config = {"configurable": {"thread_id": thread_id}}
+        config = self.create_config(thread_id)
         seen_interrupt_ids = self._get_seen_interrupt_ids(thread_id)
 
         for _, mode, chunk in self.graph.stream(
@@ -108,6 +107,7 @@ class BaseGraph:
                         if isinstance(msg, AIMessage):
                             text = msg.content
                             answer_buffer += "\n\n" + text
+
             # elif mode == 'messages':
             #     message_chunk, meta = chunk
             #     print(meta)

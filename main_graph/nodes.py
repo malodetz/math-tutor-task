@@ -27,7 +27,6 @@ def ask_mode_node(state: ChatState) -> Command:
             "2. Выдать сразу полное решение"
         ]
     })
-
     choice = str(mode_choice).strip()
 
     if choice == '1':
@@ -58,7 +57,7 @@ def ask_mode_node(state: ChatState) -> Command:
         },
     )
 
-def full_solution_node(state: ChatState):
+def full_solution_node(state: ChatState) -> Command:
     math_solution = state['math_solution'][0].content
     math_solution = upgrade_inline_latex(math_solution)
     message = f"Полное решение:\n\n{math_solution}"

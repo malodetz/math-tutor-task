@@ -16,6 +16,7 @@ EXPLAINER_TEMPLATE = ChatPromptTemplate([
 
 
 def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_useful_node']]:
+    """"""
     hints = state.get("hints", [])
     hints = hints[-1].hints
     hints_index = state.get("hints_index", 0)
@@ -39,7 +40,7 @@ def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_
     
 def is_hint_useful_node(state: ChatState) -> Command[Literal['next_hint_node', 'route_to_explainer_cycle']]:
     approval = interrupt({
-        "question": f"Эта подсказка тебе помогла?",
+        "question": "Эта подсказка тебе помогла?",
         "options": ["Да", "Нет"]
     })
     if approval == 'Да':
