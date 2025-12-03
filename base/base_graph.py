@@ -139,6 +139,6 @@ class BaseGraph:
         snapshot = self.graph.get_state(config=config, subgraphs=subgraphs)
         return snapshot.values
 
-    def draw_graph(self, xray=True):
+    def draw_graph(self, xray=True, **kwargs):
         from IPython.display import Image, display
-        display(Image(self.graph(xray=xray).draw_mermaid_png()))
+        display(Image(self.graph.get_graph(xray=xray).draw_mermaid_png()), **kwargs)

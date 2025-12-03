@@ -1,11 +1,7 @@
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.types import Command, interrupt
 from .state import ChatState
-
-from langchain_core.messages import SystemMessage
-
-from pydantic import BaseModel
-from typing import Literal
+from ..utils.utils import upgrade_inline_latex
 
 
 
@@ -16,7 +12,8 @@ def wait_for_problem_node(state: ChatState) -> Command:
 
     if problem.strip().lower() in {"q", "quit", "exit"}:
         return Command(goto="wait_for_problem_node")
-
+    
+    problem = upgrade_inline_latex(problem)
     return Command(
         goto="solver_subgraph",
         update={"messages": [HumanMessage(content=problem)]}
@@ -61,16 +58,9 @@ def ask_mode_node(state: ChatState) -> Command:
         },
     )
 
-import re
-_single_dollar_pattern = re.compile(
-    r"(?<!\$)\$(?!\$)(.+?)(?<!\$)\$(?!\$)"
-)
-def _upgrade_inline_latex(text: str) -> str:
-    return _single_dollar_pattern.sub(r"$$\1$$", text)
-
 def full_solution_node(state: ChatState):
     math_solution = state['math_solution'][0].content
-    math_solution = _upgrade_inline_latex(math_solution)
+    math_solution = upgrade_inline_latex(math_solution)
     message = f"Полное решение:\n\n{math_solution}"
     return Command(
         update={'messages': [AIMessage(message)],},

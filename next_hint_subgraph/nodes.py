@@ -2,9 +2,11 @@ from typing import Literal
 from langgraph.types import Command, interrupt
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
+from langgraph.graph import END
 
 from ..prompts import EXPLAINER_PROMPT
 from ..main_graph.state import ChatState
+
 
 
 EXPLAINER_TEMPLATE = ChatPromptTemplate([
@@ -35,7 +37,7 @@ def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_
         }
     )
     
-def is_hint_useful_node(state: ChatState) -> Command:
+def is_hint_useful_node(state: ChatState) -> Command[Literal['next_hint_node', 'route_to_explainer_cycle']]:
     approval = interrupt({
         "question": f"Эта подсказка тебе помогла?",
         "options": ["Да", "Нет"]
@@ -47,11 +49,11 @@ def is_hint_useful_node(state: ChatState) -> Command:
     return Command(goto='route_to_explainer_cycle')
 
 def make_explainer_node(model):
-    """Нода, которая подробно объясняет последнюю подсказку с помощью LLM и ChatPromptTemplate."""
+    """Нода, которая подробно объясняет последнюю подсказку."""
     prompt_template = EXPLAINER_TEMPLATE
     explainer_chain = prompt_template | model
 
-    def explainer_node(state: ChatState):
+    def explainer_node(state: ChatState) -> Command[Literal['explain_more_or_next_hint_node']]:
         last_hint_index = state.get("hints_index", 0)
         hints = state.get("hints", [])
         hints = hints[-1].hints
@@ -76,13 +78,13 @@ def make_explainer_node(model):
 
     return explainer_node
 
-def route_to_explainer_cycle(state):
+def route_to_explainer_cycle(state: ChatState) -> Command[Literal['ask_first_confusion_node', 'explain_more_or_next_hint_node']]:
     hint_dialog = state.get("hint_dialog", [])
     if not hint_dialog:
         return Command(goto="ask_first_confusion_node")
     return Command(goto="explain_more_or_next_hint_node")
 
-def ask_first_confusion_node(state):
+def ask_first_confusion_node(state: ChatState) -> Command[Literal['explainer_node']]:
     """Первый заход: студент ещё не получал объяснений по этой подсказке."""
     user_clarification = interrupt({
         "question": "Напиши, пожалуйста, что именно в подсказке тебе непонятно."
@@ -96,18 +98,13 @@ def ask_first_confusion_node(state):
         }
     )
 
-def explain_more_or_next_hint_node(state):
+def explain_more_or_next_hint_node(state: ChatState) -> Command[Literal['next_hint_node', 'ask_more_confusion_node']]:
     """
-    Нода цикла объяснений:
-    - показывает последнее объяснение
-    - спрашивает, что делать дальше
+    TODO: make validation to user answer
     """
-    hint_dialog = state.get('hint_dialog', [])
-    last_explanation = hint_dialog[-1].content
 
     choice = interrupt({
         "question": "Как поступим дальше?",
-        "explanations": last_explanation,
         "options": ["1. Объяснить ещё раз", "2. Перейти к следующей подсказке"],
     })
 
@@ -118,7 +115,7 @@ def explain_more_or_next_hint_node(state):
 
     return Command(goto="ask_more_confusion_node")
 
-def ask_more_confusion_node(state):
+def ask_more_confusion_node(state: ChatState) -> Command[Literal['explainer_node']]:
     new_confusion = interrupt({
         "question": "Опиши, пожалуйста, что всё ещё остаётся непонятным:"
     })
@@ -131,7 +128,7 @@ def ask_more_confusion_node(state):
         }
     )
 
-def output_node(state: ChatState) -> Command:
+def output_node(state: ChatState) -> Command[Literal[END]]:
     return Command(
         goto='wait_for_problem_node',
         graph=Command.PARENT,

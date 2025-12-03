@@ -1,13 +1,9 @@
 from langgraph.graph import StateGraph
-from langchain_core.messages import HumanMessage
-from .state import ChatState
-from langgraph.checkpoint.memory import InMemorySaver
-from langgraph.types import Command
 
+from .state import ChatState
 from .nodes import wait_for_problem_node, ask_mode_node, full_solution_node
 from ..solver_subgraph.graph import SolverSubgraph
 from ..next_hint_subgraph.graph import NextHintSubgraph
-
 from ..base.base_graph import BaseGraph
 
 
@@ -22,7 +18,6 @@ class MathTutorGraph(BaseGraph):
         solver_subgraph = SolverSubgraph(self.model1, self.tool_system_prompt, self.model2).build_graph()
         next_hint_subgraph = NextHintSubgraph(self.model1).build_graph()
 
-        #graph_builder.add_node("make_validate_problem_node", make_validate_problem_node(self.model1), destinations=('wait_for_problem_node', 'solver_subgraph'))
         graph_builder.add_node("wait_for_problem_node", wait_for_problem_node, destinations=('solver_subgraph', 'wait_for_problem_node'))
         graph_builder.add_node("ask_mode_node", ask_mode_node, destinations=('next_hint_subgraph', 'full_solution_node', 'ask_mode_node'))
         graph_builder.add_node("solver_subgraph", solver_subgraph, destinations=('wait_for_problem_node', 'ask_mode_node'))
