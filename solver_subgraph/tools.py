@@ -4,7 +4,7 @@ from langchain_core.messages import SystemMessage, HumanMessage
 
 
 class MathSolverInput(BaseModel):
-    query: str = Field(description="Math problem for math model")
+    query: str = Field(description="Math problem for math model extracted from user message")
 
 def make_math_tool(model, system_prompt):
     @tool(args_schema=MathSolverInput)
