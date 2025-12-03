@@ -8,9 +8,10 @@ class BaseGraph:
     Base class for building langraph conversational graphs
     """
 
-    def __init__(self, model1=None, model2=None, show_nodes=None):
+    def __init__(self, model1, tool_system_prompt=None, model2=None, show_nodes=None):
         self.model1 = model1
-        self.model2 = model2
+        self.model2 = model2 or self.model1
+        self.tool_system_prompt = tool_system_prompt
         self.show_nodes = set(show_nodes or [])
         self.checkpointer = InMemorySaver()
 
@@ -36,6 +37,7 @@ class BaseGraph:
         user_message: str,
         pending_interrupt: bool,
         thread_id: str = "1",
+        stream_mode=['updates']
     ):
         """
         Стриминг ответа графа на сообщение пользователя.
@@ -46,7 +48,7 @@ class BaseGraph:
         else:
             inp = {"messages": [HumanMessage(user_message)]}
 
-        for event in self._stream_from_input(inp, thread_id):
+        for event in self._stream_from_input(inp, thread_id, stream_mode=stream_mode):
             yield event
 
     def _get_seen_interrupt_ids(self, thread_id: str) -> set[str]:
@@ -59,10 +61,9 @@ class BaseGraph:
             self._seen_interrupt_ids_by_thread[thread_id] = set()
         return self._seen_interrupt_ids_by_thread[thread_id]
 
-    def _stream_from_input(self, inp, thread_id: str):
+    def _stream_from_input(self, inp, thread_id: str, stream_mode=['updates']):
         """
-        Общая логика стриминга для старта (пустой dict) и обычных шагов
-        (сообщение пользователя).
+        TODO: make 'messages' streaming for full_solution_node
         """
 
         got_interrupt = False
@@ -75,36 +76,43 @@ class BaseGraph:
             inp,
             subgraphs=True,
             config=config,
-            stream_mode=["updates"],
+            stream_mode=stream_mode,
         ):
-            got_interrupt = bool((chunk or {}).get("__interrupt__", False))
+            if isinstance(chunk, dict):
+                got_interrupt = bool((chunk or {}).get("__interrupt__", False))
 
-            for node_name, update_values in chunk.items():
-                if node_name == "__interrupt__":
-                    interrupt = update_values[0]
-                    interrupt_value = interrupt.value
-                    question = interrupt_value.get("question")
-                    options = interrupt_value.get("options")
-                    id_ = interrupt.id
-                    if id_ in seen_interrupt_ids:
-                        continue
-                    seen_interrupt_ids.add(id_)
+            if mode == 'updates':
+                for node_name, update_values in chunk.items():
+                    if node_name == "__interrupt__":
+                        interrupt = update_values[0]
+                        interrupt_value = interrupt.value
+                        question = interrupt_value.get("question")
+                        options = interrupt_value.get("options")
+                        id_ = interrupt.id
+                        if id_ in seen_interrupt_ids:
+                            continue
+                        seen_interrupt_ids.add(id_)
 
-                    text = "\n\n" + (question or "")
-                    if options:
-                        text += "\n\n" + "\n".join(options)
+                        text = "\n\n" + (question or "")
+                        if options:
+                            text += "\n\n" + "\n".join(options)
 
-                    answer_buffer += text
+                        answer_buffer += text
 
-                if (
-                    node_name in self.show_nodes
-                    and update_values is not None
-                    and "messages" in update_values
-                ):
-                    msg = update_values["messages"][-1]
-                    if isinstance(msg, AIMessage):
-                        text = msg.content
-                        answer_buffer += "\n\n" + text
+                    if (
+                        node_name in self.show_nodes
+                        and update_values is not None
+                        and "messages" in update_values
+                    ):
+                        msg = update_values["messages"][-1]
+                        if isinstance(msg, AIMessage):
+                            text = msg.content
+                            answer_buffer += "\n\n" + text
+            # elif mode == 'messages':
+            #     message_chunk, meta = chunk
+            #     print(meta)
+            #     content = message_chunk.content or ''
+            #     answer_buffer += "\n\n" + content
 
         yield {
             "answer": answer_buffer,
@@ -131,5 +139,6 @@ class BaseGraph:
         snapshot = self.graph.get_state(config=config, subgraphs=subgraphs)
         return snapshot.values
 
-    def draw_graph(self, ):
-        pass
+    def draw_graph(self, xray=True):
+        from IPython.display import Image, display
+        display(Image(self.graph(xray=xray).draw_mermaid_png()))
