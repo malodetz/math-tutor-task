@@ -1,0 +1,23 @@
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.pkl
+
+# Virtual envs
+.env
+.venv
+venv/
+ENV/
+
+# Local config
+*.env
+*.ini
+*.local
+
+# Mac / Linux
+.DS_Store
+
+# Jupyter checkpoints
+.ipynb_checkpoints/
