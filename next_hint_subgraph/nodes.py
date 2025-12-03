@@ -16,7 +16,7 @@ EXPLAINER_TEMPLATE = ChatPromptTemplate([
 
 
 def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_useful_node']]:
-    """"""
+    """ """
     hints = state.get("hints", [])
     hints = hints[-1].hints
     hints_index = state.get("hints_index", 0)

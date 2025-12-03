@@ -3,6 +3,7 @@ from langchain_openai import ChatOpenAI
 from ..app.settings import Settings, ModelSettings
 
 
+
 def _make_chatopenai_llm_from_cfg(cfg: ModelSettings) -> ChatOpenAI:
     """Создаёт ChatOpenAI из ModelSettings."""
     return ChatOpenAI(

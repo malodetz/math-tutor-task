@@ -5,6 +5,7 @@ import gradio as gr
 from ..main_graph.main_graph import MathTutorGraph
 
 
+
 class Interface:
     """
     Обёртка над Gradio-интерфейсом, которая принимает graph снаружи.
@@ -20,14 +21,6 @@ class Interface:
         pending_interrupt: bool,
         thread_id: str,
     ):
-        """
-        Обычная отправка сообщения:
-        - user_message: текст от пользователя
-        - chat_history: история чата (Gradio Chatbot, type="messages")
-        - pending_interrupt: ждём ли сейчас ответ на interrupt
-        - thread_id: id потока для LangGraph
-        """
-
         stream = self.graph.stream_events(
             user_message=user_message,
             pending_interrupt=pending_interrupt,
@@ -66,11 +59,6 @@ class Interface:
         pending_interrupt: bool,
         thread_id: str,
     ):
-        """
-        Вызывается автоматически при загрузке Gradio-интерфейса.
-        Стартует граф: отправляем {} → получаем первый interrupt-вопрос.
-        """
-
         # если по какой-то причине история уже есть — ничего не делаем
         if chat_history:
             return chat_history, pending_interrupt, thread_id
@@ -140,5 +128,7 @@ class Interface:
 
         return demo
 
+
 class InterfaceHTTP():
+    """Gradio as UI wrapper over fastapi app"""
     pass

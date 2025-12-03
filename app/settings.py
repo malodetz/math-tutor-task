@@ -7,9 +7,10 @@ from pydantic import Field, BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from ..prompts import GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH
 
-
 ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-print(ENV_PATH)
+
+
+
 class ModelSettings(BaseModel):
     BASE_URL: str = Field(description="LLM base URL")
     API_KEY: str = Field(description="LLM API key ")

@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 from langchain_core.messages import SystemMessage, HumanMessage
 
 
+
 class MathSolverInput(BaseModel):
     query: str = Field(description="Math problem for math model extracted from user message")
 
