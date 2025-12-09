@@ -6,13 +6,13 @@ import json
 from contextlib import asynccontextmanager
 
 from .interface import Interface
-from .api_interface import InterfaceHTTP
+from .interface_http import InterfaceHTTP
 from ..main_graph import MathTutorGraph
 from ..models.models import create_model
 from .settings import settings
 
 
-
+# PYDANTIC MODELS
 class ChatRequest(BaseModel):
     thread_id: str
     user_message: str | None = None
@@ -23,6 +23,8 @@ class ChatResponse(BaseModel):
     answer: str
     pending_interrupt: bool
 
+
+# APP
 @asynccontextmanager
 async def lifespan(app: FastAPI):
 
@@ -34,8 +36,9 @@ async def lifespan(app: FastAPI):
     app.state.graph = graph
 
     yield
-        
+  
 app = FastAPI(lifespan=lifespan, debug=True)
+
 
 @app.get("/health")
 def healthcheck():
@@ -58,6 +61,8 @@ def chat_stream(request: ChatRequest):
 
     return StreamingResponse(gen(), media_type="application/x-ndjson")
 
+
+# ADD INTERFACE
 # demo = Interface(graph).create_interface()
 demo = InterfaceHTTP(api_base_url=f'{settings.url}:{settings.port}').create_interface()
 app = gr.mount_gradio_app(app, demo, path="/gradio")
