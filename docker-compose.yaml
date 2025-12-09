@@ -1,0 +1,7 @@
+services:
+  web:
+    build: .
+    container_name: math_tutor_app
+    env_file: .env
+    ports:
+      - "${PORT:-11000}:${PORT:-11000}"
