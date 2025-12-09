@@ -12,6 +12,7 @@ from ..models.models import create_model
 from .settings import settings
 
 
+
 # PYDANTIC MODELS
 class ChatRequest(BaseModel):
     thread_id: str
