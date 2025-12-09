@@ -127,8 +127,3 @@ class Interface:
             )
 
         return demo
-
-
-class InterfaceHTTP():
-    """Gradio as UI wrapper over fastapi app"""
-    pass

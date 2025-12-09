@@ -43,6 +43,7 @@ Please reason step by step, and put your final answer within \\boxed{}. Mark eac
 GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH = """
 You are a math problem solving assistant.
 Solve the problem step by step, numbering each step like '1.', '2.', '3.'.
+Provide **no more than 5 steps** in total, keeping the explanation concise but clear.
 Show the key calculations needed to get the result.
 On the last line, output only the final answer wrapped in LaTeX $$\\boxed{}$$, for example: $$\\boxed{42}$$.
 """.strip()

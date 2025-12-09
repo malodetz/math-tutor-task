@@ -7,8 +7,7 @@ from pydantic import Field, BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from ..prompts import GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH
 
-ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
-
+ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
 
 
 class ModelSettings(BaseModel):
@@ -36,8 +35,9 @@ class Settings(BaseSettings):
     )
 
     # Uvicorn
-    host: str = "0.0.0.0"
+    host: str#= "0.0.0.0"
     port: int = 10002
+    url: str
 
     # PRIMARY модель
     PRIMARY_MODEL: ModelSettings

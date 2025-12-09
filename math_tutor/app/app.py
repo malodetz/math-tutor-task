@@ -1,0 +1,63 @@
+from fastapi.responses import StreamingResponse
+from fastapi import FastAPI
+from pydantic import BaseModel
+import gradio as gr
+import json
+from contextlib import asynccontextmanager
+
+from .interface import Interface
+from .api_interface import InterfaceHTTP
+from ..main_graph import MathTutorGraph
+from ..models.models import create_model
+from .settings import settings
+
+
+
+class ChatRequest(BaseModel):
+    thread_id: str
+    user_message: str | None = None
+    pending_interrupt: bool = False
+    is_start: bool = False
+
+class ChatResponse(BaseModel):
+    answer: str
+    pending_interrupt: bool
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+
+    llm_primary = create_model("primary", settings)
+    llm_secondary = create_model("secondary", settings) if settings.ENABLE_SECOND_MODEL else None
+    
+    graph = MathTutorGraph(model1=llm_primary, tool_system_prompt=settings.graph.tool_system_prompt, model2=llm_secondary)
+
+    app.state.graph = graph
+
+    yield
+        
+app = FastAPI(lifespan=lifespan, debug=True)
+
+@app.get("/health")
+def healthcheck():
+    return {"status": "ok"}
+
+@app.post("/chat_stream", response_class=StreamingResponse, response_model=ChatResponse)
+def chat_stream(request: ChatRequest):
+    graph = app.state.graph
+    def gen():
+        if request.is_start:
+            stream = graph.stream_start(thread_id=request.thread_id)
+        else:
+            stream = graph.stream_events(
+                user_message=request.user_message,
+                pending_interrupt=request.pending_interrupt,
+                thread_id=request.thread_id,
+            )
+        for event in stream:
+            yield json.dumps(event, ensure_ascii=False)
+
+    return StreamingResponse(gen(), media_type="application/x-ndjson")
+
+# demo = Interface(graph).create_interface()
+demo = InterfaceHTTP(api_base_url=f'{settings.url}:{settings.port}').create_interface()
+app = gr.mount_gradio_app(app, demo, path="/gradio")
