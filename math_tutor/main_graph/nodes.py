@@ -1,11 +1,13 @@
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.types import Command, interrupt
+
 from .state import ChatState
 from ..utils.utils import upgrade_inline_latex
 
 
 
 def wait_for_problem_node(state: ChatState) -> Command:
+    """Requests a new problem from the user and passes it to the solver subgraph."""
     problem = interrupt({
         "question": "✏️ Пришли следующую задачу по математике."
     })
@@ -20,6 +22,7 @@ def wait_for_problem_node(state: ChatState) -> Command:
     )
     
 def ask_mode_node(state: ChatState) -> Command:
+    """Asks in which mode the solution should be provided: with hints or as a full solution immediately."""
     mode_choice = interrupt({
         "question": "Как ты хочешь решить задачу?",
         "options": [
@@ -58,6 +61,7 @@ def ask_mode_node(state: ChatState) -> Command:
     )
 
 def full_solution_node(state: ChatState) -> Command:
+    """Sends the full solution of the problem to the user and returns the graph to waiting for a new one."""
     math_solution = state['math_solution'][0].content
     math_solution = upgrade_inline_latex(math_solution)
     message = f"Полное решение:\n\n{math_solution}"

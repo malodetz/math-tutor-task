@@ -3,6 +3,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 
+
 class BaseGraph:
     """
     Base class for building langraph conversational graphs
@@ -22,11 +23,9 @@ class BaseGraph:
         raise NotImplementedError
 
     def stream_start(self, thread_id: str):
+        """Starts the graph from scratch: sends an empty dict {} so that the first interrupt triggers
+        and the question about a new problem is returned.
         """
-        Запускает граф «с нуля»: отправляет пустой dict {}, чтобы сработал
-        первый interrupt и вернулся вопрос про новую задачу.
-        """
-
         inp = {}
         for event in self._stream_from_input(inp, thread_id):
             yield event
@@ -38,10 +37,7 @@ class BaseGraph:
         thread_id: str,
         stream_mode=['updates']
     ):
-        """
-        Стриминг ответа графа на сообщение пользователя.
-        """
-
+        """Streams the graph’s response to the user's message."""
         if pending_interrupt:
             inp = Command(resume=user_message)
         else:
@@ -51,20 +47,13 @@ class BaseGraph:
             yield event
 
     def _get_seen_interrupt_ids(self, thread_id: str) -> set[str]:
-        """
-        Возвращает (и при необходимости создаёт) множество id interrupt'ов
-        для данного thread_id.
-        """
-
+        """Returns (and, if necessary, creates) the set of interrupt IDs for the given thread_id."""
         if thread_id not in self._seen_interrupt_ids_by_thread:
             self._seen_interrupt_ids_by_thread[thread_id] = set()
         return self._seen_interrupt_ids_by_thread[thread_id]
 
     def _stream_from_input(self, inp, thread_id: str, stream_mode=['updates']):
-        """
-        TODO: make 'messages' streaming for full_solution_node
-        """
-
+        # TODO: make 'messages' streaming for full_solution_node
         got_interrupt = False
         answer_buffer = ""
 
