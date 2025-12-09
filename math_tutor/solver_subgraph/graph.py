@@ -1,7 +1,7 @@
-from langgraph.graph import StateGraph
+from langgraph.graph import StateGraph, START
+
 from .nodes import *
 from .tools import make_math_tool
-
 from ..base.base_graph import BaseGraph
 
 
@@ -26,7 +26,7 @@ class SolverSubgraph(BaseGraph):
         graph_builder.add_conditional_edges(
             "main_node",
             should_continue,
-            ['tool', "not_math_problem_node"] # END
+            ['tool', "not_math_problem_node"]
         )
         graph_builder.add_edge('tool', 'hint_node')
         graph_builder.add_edge("hint_node", "math_problem_node")
