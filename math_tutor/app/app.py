@@ -37,9 +37,9 @@ async def lifespan(app: FastAPI):
     app.state.graph = graph
 
     yield
-  
-app = FastAPI(lifespan=lifespan, debug=True)
 
+
+app = FastAPI(lifespan=lifespan, debug=True)
 
 @app.get("/health")
 def healthcheck():
