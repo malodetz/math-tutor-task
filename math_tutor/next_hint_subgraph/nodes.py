@@ -46,7 +46,7 @@ def is_hint_useful_node(state: ChatState) -> Command[Literal['next_hint_node', '
     })
     approval = approval.lower()
 
-    if approval == 'Да':
+    if approval in {'Да', 'да'}:
         return Command(
             goto="next_hint_node"
         )
