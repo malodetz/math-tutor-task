@@ -12,8 +12,7 @@ class InterfaceHTTP:
         self.api_base_url = api_base_url.rstrip("/")
 
     def stream_answer(self, payload: dict):
-        """
-        """
+        """Sends a streaming POST request to the /chat_stream endpoint and yields parsed JSON chunks."""
         post_url = f"{self.api_base_url}/chat_stream"
 
         with httpx.Client(timeout=None) as client:
@@ -24,15 +23,8 @@ class InterfaceHTTP:
                     json_chunk = json.loads(line)
                     yield json_chunk
 
-    def on_submit(
-        self,
-        user_message: str,
-        chat_history: list[dict],
-        pending_interrupt: bool,
-        thread_id: str,
-    ):
-        """
-        """
+    def on_submit(self, user_message: str, chat_history: list[dict], pending_interrupt: bool, thread_id: str):
+        """Handles user message submission, proxies it to the API, and streams the answer into the chat history."""
         payload = {
             "user_message": user_message,
             "thread_id": thread_id,
@@ -65,15 +57,8 @@ class InterfaceHTTP:
             ]
             yield chat_history, got_interrupt_flag, thread_id
 
-    def on_load(
-        self,
-        chat_history: list[dict],
-        pending_interrupt: bool,
-        thread_id: str,
-    ):
-        """
-        """
-
+    def on_load(self, chat_history: list[dict], pending_interrupt: bool, thread_id: str,):
+        """Initializes the chat on page load by sending a start request to the API and streaming the first answer."""
         # если по какой-то причине история уже есть — ничего не делаем
         if chat_history:
             return chat_history, pending_interrupt, thread_id

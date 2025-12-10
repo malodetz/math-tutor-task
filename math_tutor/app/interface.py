@@ -14,13 +14,12 @@ class Interface:
     def __init__(self, graph: MathTutorGraph):
         self.graph = graph
 
-    def on_submit(
-        self,
-        user_message: str,
+    def on_submit(self, user_message: str,
         chat_history: list[dict], # "UI-state" для работы gr.ChatBot
         pending_interrupt: bool,
         thread_id: str,
     ):
+        """Handles user message submission and streams the graph's response into the chat."""
         stream = self.graph.stream_events(
             user_message=user_message,
             pending_interrupt=pending_interrupt,
@@ -43,7 +42,7 @@ class Interface:
             else:
                 chat_history[-1]["content"] = answer
 
-            yield chat_history, got_interrupt, thread_id
+            yield chat_history, got_interrupt
 
         # если граф вообще ничего не вернул
         if not assistant_started:
@@ -51,17 +50,13 @@ class Interface:
                 {"role": "user", "content": user_message},
                 {"role": "assistant", "content": "(граф ничего не вернул)"},
             ]
-            yield chat_history, got_interrupt, thread_id
+            yield chat_history, got_interrupt
 
-    def on_load(
-        self,
-        chat_history: list[dict],
-        pending_interrupt: bool,
-        thread_id: str,
-    ):
+    def on_load(self, chat_history: list[dict], pending_interrupt: bool,thread_id: str):
+        """Initializes the chat on page load by running the graph's startup stream."""
         # если по какой-то причине история уже есть — ничего не делаем
         if chat_history:
-            return chat_history, pending_interrupt, thread_id
+            return chat_history, pending_interrupt
 
         init_stream = self.graph.stream_start(thread_id)
 
@@ -79,7 +74,7 @@ class Interface:
 
         pending_interrupt = got_interrupt  # True — ждём ввод задачи
 
-        return chat_history, pending_interrupt, thread_id
+        return chat_history, pending_interrupt
 
     def create_interface(self) -> gr.Blocks:
         with gr.Blocks() as demo:
@@ -98,32 +93,32 @@ class Interface:
             demo.load(
                 fn=self.on_load,
                 inputs=[chatbot, pending_interrupt_state, thread_id_state],
-                outputs=[chatbot, pending_interrupt_state, thread_id_state],
+                outputs=[chatbot, pending_interrupt_state],
             )
 
             # отправка сообщений
             send_btn.click(
                 fn=self.on_submit,
                 inputs=[msg, chatbot, pending_interrupt_state, thread_id_state],
-                outputs=[chatbot, pending_interrupt_state, thread_id_state],
+                outputs=[chatbot, pending_interrupt_state],
             )
 
             msg.submit(
                 fn=self.on_submit,
                 inputs=[msg, chatbot, pending_interrupt_state, thread_id_state],
-                outputs=[chatbot, pending_interrupt_state, thread_id_state],
+                outputs=[chatbot, pending_interrupt_state],
             )
 
             yes_btn.click(
                 fn=self.on_submit,
                 inputs=[gr.State("Да"), chatbot, pending_interrupt_state, thread_id_state],
-                outputs=[chatbot, pending_interrupt_state, thread_id_state],
+                outputs=[chatbot, pending_interrupt_state],
             )
 
             no_btn.click(
                 fn=self.on_submit,
                 inputs=[gr.State("Нет"), chatbot, pending_interrupt_state, thread_id_state],
-                outputs=[chatbot, pending_interrupt_state, thread_id_state],
+                outputs=[chatbot, pending_interrupt_state],
             )
 
         return demo
