@@ -1,0 +1,39 @@
+services:
+  web:
+    build: .
+    container_name: math_tutor_app
+    env_file: .env
+    ports:
+      - "${PORT:-9000}:${PORT:-9000}"
+    depends_on:
+      - tgi
+
+  tgi:
+      image: ghcr.io/huggingface/text-generation-inference:latest
+      container_name: qwen-math-tgi
+
+      gpus: all
+
+      shm_size: "1g"
+      ulimits:
+        memlock: -1
+        stack: 67108864
+
+      environment:
+        CUDA_VISIBLE_DEVICES: "${CUDA_VISIBLE_DEVICES:-2}"
+        HUGGING_FACE_HUB_TOKEN: "${HF_TOKEN}"
+
+      # кеш моделей
+      volumes:
+        - "${CACHE_DIR:-/home/youruser/.cache/huggingface}:/data"
+
+      # порт наружу: ${TGI_PORT} -> 80 внутри контейнера
+      ports:
+        - "${TGI_PORT:-9998}:80"
+
+      # аргументы к TGI
+      command: >
+        --model-id "${MODEL_ID}"
+        --max-batch-size 16
+        --max-total-tokens 2048
+        --dtype float16
