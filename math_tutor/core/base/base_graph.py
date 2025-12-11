@@ -2,6 +2,8 @@ from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
+from ..utils.utils import to_list
+
 
 
 class BaseGraph:
@@ -22,12 +24,12 @@ class BaseGraph:
     def build_graph(self):
         raise NotImplementedError
 
-    def stream_start(self, thread_id: str):
+    def stream_start(self, thread_id: str, callbacks=None):
         """Starts the graph from scratch: sends an empty dict {} so that the first interrupt triggers
         and the question about a new problem is returned.
         """
         inp = {}
-        for event in self._stream_from_input(inp, thread_id):
+        for event in self._stream_from_input(inp, thread_id, callbacks=callbacks):
             yield event
 
     def stream_events(
@@ -35,7 +37,8 @@ class BaseGraph:
         user_message: str,
         pending_interrupt: bool,
         thread_id: str,
-        stream_mode=['updates']
+        stream_mode=['updates'],
+        callbacks=None
     ):
         """Streams the graph’s response to the user's message."""
         if pending_interrupt:
@@ -43,7 +46,7 @@ class BaseGraph:
         else:
             inp = {"messages": [HumanMessage(user_message)]}
 
-        for event in self._stream_from_input(inp, thread_id, stream_mode=stream_mode):
+        for event in self._stream_from_input(inp, thread_id, stream_mode=stream_mode, callbacks=callbacks):
             yield event
 
     def _get_seen_interrupt_ids(self, thread_id: str) -> set[str]:
@@ -52,12 +55,12 @@ class BaseGraph:
             self._seen_interrupt_ids_by_thread[thread_id] = set()
         return self._seen_interrupt_ids_by_thread[thread_id]
 
-    def _stream_from_input(self, inp, thread_id: str, stream_mode=['updates']):
+    def _stream_from_input(self, inp, thread_id: str, stream_mode=['updates'], callbacks=None):
         # TODO: make 'messages' streaming for full_solution_node
         got_interrupt = False
         answer_buffer = ""
 
-        config = self.create_config(thread_id)
+        config = self.create_config(thread_id, callbacks=callbacks)
         seen_interrupt_ids = self._get_seen_interrupt_ids(thread_id)
 
         for _, mode, chunk in self.graph.stream(
@@ -119,8 +122,11 @@ class BaseGraph:
         pass
 
     @staticmethod
-    def create_config(thread_id):
+    def create_config(thread_id, callbacks=None):
+        callbacks = to_list(callbacks) if callbacks is not None else callbacks
         config = {"configurable": {"thread_id": thread_id}}
+        if callbacks is not None:
+            config = {**config, 'callbacks': callbacks}
         return config
 
     def get_state(self, thread_id, subgraphs=True):
