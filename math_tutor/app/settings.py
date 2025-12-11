@@ -6,7 +6,7 @@ from typing import Dict, Any, Optional
 from pydantic import Field, BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from ..prompts import GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH
+from ..core.prompts import GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH
 
 ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
 

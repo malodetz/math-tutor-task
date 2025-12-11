@@ -2,7 +2,7 @@
 import uuid
 import gradio as gr
 
-from ..main_graph.main_graph import MathTutorGraph
+from ..core.main_graph.main_graph import MathTutorGraph
 
 
 

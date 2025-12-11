@@ -7,8 +7,8 @@ from contextlib import asynccontextmanager
 
 from .interface import Interface
 from .interface_http import InterfaceHTTP
-from ..main_graph import MathTutorGraph
-from ..models.models import create_model
+from ..core.main_graph import MathTutorGraph
+from ..core.models.models import create_model
 from .settings import settings
 
 
