@@ -1,6 +1,6 @@
 from fastapi.responses import StreamingResponse
 from fastapi import FastAPI
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import gradio as gr
 import json
 from contextlib import asynccontextmanager
@@ -15,10 +15,10 @@ from .settings import settings
 
 # PYDANTIC MODELS
 class ChatRequest(BaseModel):
-    thread_id: str
-    user_message: str | None = None
-    pending_interrupt: bool = False
-    is_start: bool = False
+    thread_id: str = Field(description="Идентификатор сессии LangGraph для хранения состояния и работы interrupt.")
+    user_message: str | None = Field(default=None, description="Сообщение пользователя или ответ на interrupt.")
+    pending_interrupt: bool = Field(default=False, description="Флаг того, что граф ожидает ответ на interrupt.")
+    is_start: bool = Field(default=False, description="Флаг начального запуска графа без пользовательского сообщения.")
 
 class ChatResponse(BaseModel):
     answer: str

@@ -36,7 +36,7 @@ class Settings(BaseSettings):
     )
 
     # Uvicorn
-    host: str#= "0.0.0.0"
+    host: str
     port: int = 10002
     url: str
 
