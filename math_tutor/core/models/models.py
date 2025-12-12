@@ -1,6 +1,6 @@
 # models.py
 from langchain_openai import ChatOpenAI
-from ..app.settings import Settings, ModelSettings
+from ...app.settings import Settings, ModelSettings
 
 
 
