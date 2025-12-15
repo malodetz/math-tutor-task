@@ -1,3 +1,31 @@
 # math_tutor
-![Untitled (2)](https://github.com/user-attachments/assets/5a058f98-69c8-4708-a64b-4caaa7928125)
-<img width="714" height="497" alt="image" src="https://github.com/user-attachments/assets/d11932b2-0d24-4d61-b2de-cb07e19e9dff" />
+<p align="center">
+  <img
+    src="https://github.com/user-attachments/assets/5a058f98-69c8-4708-a64b-4caaa7928125"
+    alt="Пример интерфейса"
+    width="700"
+  />
+</p>
+<p align="center">
+  <img
+    src="https://github.com/user-attachments/assets/d11932b2-0d24-4d61-b2de-cb07e19e9dff"
+    alt="Пример интерфейса"
+    width="700"
+  />
+</p>
+
+# Запуск приложения
+Чтобы запустить приложение, вам нужно:
+1. Создать файл .env в корне приложения.
+   Все необходимые для работы приложения переменные окружения указаны в env.example.
+   При необходимости, вы можете создать свои переменные окружения.
+2. (Опционально) Добавьте запуск LLM-модели в `docker-compose.yaml`.
+   Пример конфигурации можно посмотреть в файле `docker-compose_with_llm.yaml`.
+3. Запустите приложение из корня проекта:
+    ```bash
+   docker compose up --build
+    ```
+4. Для корректной остановки приложения выполните:
+   ```bash
+   docker compose down
+   ```
