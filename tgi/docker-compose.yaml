@@ -1,7 +1,7 @@
 services:
   tgi:
     image: ghcr.io/huggingface/text-generation-inference:latest
-    container_name: ${NAME}
+    container_name: tgi_strievich
     restart: unless-stopped
 
     ports:
