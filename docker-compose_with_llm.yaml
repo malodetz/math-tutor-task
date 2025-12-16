@@ -9,31 +9,34 @@ services:
       - tgi
 
   tgi:
-      image: ghcr.io/huggingface/text-generation-inference:latest
-      container_name: qwen-math-tgi
+    image: ghcr.io/huggingface/text-generation-inference:latest
+    container_name: ${NAME}
+    restart: unless-stopped
 
-      gpus: all
+    ports:
+      - "${PORT}:80"
 
-      shm_size: "1g"
-      ulimits:
-        memlock: -1
-        stack: 67108864
+    volumes:
+      - $HOME/.cache/huggingface:/data
 
-      environment:
-        CUDA_VISIBLE_DEVICES: "${CUDA_VISIBLE_DEVICES:-2}"
-        HUGGING_FACE_HUB_TOKEN: "${HF_TOKEN}"
+    environment:
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN}
+      - CUDA_VISIBLE_DEVICES=${CUDA_VISIBLE_DEVICES}
 
-      # кеш моделей
-      volumes:
-        - "${CACHE_DIR:-/home/youruser/.cache/huggingface}:/data"
+    ipc: host
+    shm_size: "1g"
+    ulimits:
+      memlock: -1
+      stack: 67108864
 
-      # порт наружу: ${TGI_PORT} -> 80 внутри контейнера
-      ports:
-        - "${TGI_PORT:-9998}:80"
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
 
-      # аргументы к TGI
-      command: >
-        --model-id "${MODEL_ID}"
-        --max-batch-size 16
-        --max-total-tokens 2048
-        --dtype float16
+    command: >
+      --model-id Qwen/Qwen2.5-Math-1.5B-Instruct
+      --api-key ${API_KEY}
