@@ -31,3 +31,8 @@ services:
     command: >
       --model-id ${MODEL_ID}
       --api-key ${API_KEY}
+
+    # --max-batch-size 16 
+    # --max-total-tokens 2048 
+    # --dtype float16
+    # OTHER LLM PARAMETERS
