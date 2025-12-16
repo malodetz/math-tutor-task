@@ -87,6 +87,7 @@ class InterfaceHTTP:
         return chat_history, pending_interrupt, thread_id
 
     def create_interface(self) -> gr.Blocks:
+        # TODO: add `latext_delimeters`` for correct rendering of latex
         with gr.Blocks() as demo:
             chatbot = gr.Chatbot(height=450, type="messages")
             msg = gr.Textbox(label="Введите задачу или ответ на interrupt")
