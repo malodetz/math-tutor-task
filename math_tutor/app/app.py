@@ -9,6 +9,7 @@ from .interface import Interface
 from .interface_http import InterfaceHTTP
 from ..core.main_graph import MathTutorGraph
 from ..core.models.models import create_model
+from ..core.prompts import GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH, MATH_MODEL_SYSTEM_PROPMPT
 from .settings import settings
 
 
@@ -30,9 +31,14 @@ class ChatResponse(BaseModel):
 async def lifespan(app: FastAPI):
 
     llm_primary = create_model("primary", settings)
-    llm_secondary = create_model("secondary", settings) if settings.ENABLE_SECOND_MODEL else None
-    
-    graph = MathTutorGraph(model1=llm_primary, tool_system_prompt=settings.graph.tool_system_prompt, model2=llm_secondary)
+    llm_secondary = create_model("secondary", settings) if settings.enable_second_model else None
+
+    tool_system_prompt = settings.graph.tool_system_prompt
+    if tool_system_prompt == 'general_model_system_prompt_for_math':
+        tool_system_prompt = GENERAL_MODEL_SYSTEM_PROMPT_FOR_MATH
+    elif tool_system_prompt == 'math_model_system_prompt':
+        tool_system_prompt = MATH_MODEL_SYSTEM_PROPMPT
+    graph = MathTutorGraph(model1=llm_primary, tool_system_prompt=tool_system_prompt, model2=llm_secondary)
 
     app.state.graph = graph
 
