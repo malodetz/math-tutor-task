@@ -71,5 +71,5 @@ def chat_stream(request: ChatRequest):
 
 # ADD INTERFACE
 # demo = Interface(graph).create_interface()
-demo = InterfaceHTTP(api_base_url=f'{settings.url}:{settings.port}').create_interface()
+demo = InterfaceHTTP(api_base_url=f'{settings.interface_ip}:{settings.port}').create_interface()
 app = gr.mount_gradio_app(app, demo, path="/gradio")
