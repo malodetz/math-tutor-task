@@ -90,7 +90,7 @@ class InterfaceHTTP:
         # TODO: add `latext_delimeters`` for correct rendering of latex
         with gr.Blocks() as demo:
             chatbot = gr.Chatbot(height=450, type="messages")
-            msg = gr.Textbox(label="Введите задачу или ответ на interrupt")
+            textbox = gr.Textbox(label="Введите задачу или ответ на interrupt")
             send_btn = gr.Button("▶ Отправить")
 
             with gr.Row():
@@ -110,13 +110,13 @@ class InterfaceHTTP:
             # обычная отправка
             send_btn.click(
                 fn=self.on_submit,
-                inputs=[msg, chatbot, pending_interrupt_state, thread_id_state],
+                inputs=[textbox, chatbot, pending_interrupt_state, thread_id_state],
                 outputs=[chatbot, pending_interrupt_state, thread_id_state],
             )
 
-            msg.submit(
+            textbox.submit(
                 fn=self.on_submit,
-                inputs=[msg, chatbot, pending_interrupt_state, thread_id_state],
+                inputs=[textbox, chatbot, pending_interrupt_state, thread_id_state],
                 outputs=[chatbot, pending_interrupt_state, thread_id_state],
             )
 
