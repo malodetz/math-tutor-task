@@ -56,7 +56,7 @@ class BaseGraph:
         return self._seen_interrupt_ids_by_thread[thread_id]
 
     def _stream_from_input(self, inp, thread_id: str, stream_mode=['updates'], callbacks=None):
-        # TODO: make 'messages' streaming for full_solution_node
+        # TODO: make 'messages' streaming
         got_interrupt = False
         answer_buffer = ""
 
@@ -100,11 +100,8 @@ class BaseGraph:
                             text = msg.content
                             answer_buffer += "\n\n" + text
 
-            # elif mode == 'messages':
-            #     message_chunk, meta = chunk
-            #     print(meta)
-            #     content = message_chunk.content or ''
-            #     answer_buffer += "\n\n" + content
+            elif mode == 'messages':
+                raise NotImplementedError("Реализуйте mode='messages'")
 
         yield {
             "answer": answer_buffer,
