@@ -5,8 +5,6 @@ from typing import Dict, Any, Optional, Literal
 from pydantic import Field, BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
-print(ENV_PATH)
 
 
 class ModelSettings(BaseModel):
@@ -27,8 +25,6 @@ class GraphSettings(BaseModel):
 class Settings(BaseSettings):
     """Settings for the application."""
     model_config = SettingsConfigDict(
-        #cli_parse_args=True,
-        env_file=ENV_PATH,
         extra="ignore",
         env_nested_delimiter="__",
         case_sensitive=False
