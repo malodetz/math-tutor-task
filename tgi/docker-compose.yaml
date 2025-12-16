@@ -29,5 +29,5 @@ services:
               capabilities: [gpu]
 
     command: >
-      --model-id Qwen/Qwen2.5-Math-1.5B-Instruct
+      --model-id ${MODEL_ID}
       --api-key ${API_KEY}
