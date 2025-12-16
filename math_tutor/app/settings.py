@@ -6,7 +6,7 @@ from pydantic import Field, BaseModel
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), ".env")
-
+print(ENV_PATH)
 
 
 class ModelSettings(BaseModel):
@@ -37,7 +37,9 @@ class Settings(BaseSettings):
     # Uvicorn
     host: str
     port: int
-    url: str
+    
+    # Gradio InterfaceHTTP
+    interface_ip: str
 
     # PRIMARY модель
     primary_model: ModelSettings
