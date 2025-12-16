@@ -70,6 +70,8 @@ def chat_stream(request: ChatRequest):
 
 
 # ADD INTERFACE
+
+# uncomment if you want to run gradio app without fastapi (in that case you should also create `graph` as global variable)
 # demo = Interface(graph).create_interface()
 demo = InterfaceHTTP(api_base_url=f'{settings.interface_ip}:{settings.port}').create_interface()
 app = gr.mount_gradio_app(app, demo, path="/gradio")

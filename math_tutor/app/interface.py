@@ -14,8 +14,9 @@ class Interface:
     def __init__(self, graph: MathTutorGraph):
         self.graph = graph
 
-    def on_submit(self, user_message: str,
-        chat_history: list[dict], # "UI-state" для работы gr.ChatBot
+    def on_submit(self, 
+        user_message: str,
+        chat_history: list[dict],
         pending_interrupt: bool,
         thread_id: str,
     ):
