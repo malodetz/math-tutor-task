@@ -7,12 +7,12 @@ from ...app.settings import Settings, ModelSettings
 def _make_chatopenai_llm_from_config(config: ModelSettings) -> ChatOpenAI:
     """Creates ChatOpenAI model from ModelSettings."""
     return ChatOpenAI(
-        base_url=config.BASE_URL,
-        api_key=config.API_KEY,
-        model=config.MODEL_NAME,
-        temperature=config.TEMPERATURE,
-        stream_usage=config.STREAM_USAGE,
-        extra_body=config.EXTRA_BODY,
+        base_url=config.base_url,
+        api_key=config.api_key,
+        model=config.model_name,
+        temperature=config.temperature,
+        stream_usage=config.stream_usage,
+        extra_body=config.extra_body,
     )
 
 def create_model(
@@ -21,18 +21,18 @@ def create_model(
 ) -> ChatOpenAI:
     """Creates primary or secondary model based on `settings`."""
     if kind == "primary":
-        return _make_chatopenai_llm_from_config(settings.PRIMARY_MODEL)
+        return _make_chatopenai_llm_from_config(settings.primary_model)
 
     if kind == "secondary":
-        if not settings.ENABLE_SECOND_MODEL:
+        if not settings.enable_second_model:
             raise RuntimeError(
-                "Requested secondary model, but ENABLE_SECOND_MODEL is False in settings."
+                "Requested secondary model, but enable_second_model is False in settings."
             )
-        if settings.SECONDARY_MODEL is None:
+        if settings.secondary_model is None:
             raise RuntimeError(
-                "Requested secondary model, but SECONDARY_MODEL is not defined."
+                "Requested secondary model, but secondary_model is not defined."
             )
 
-        return _make_chatopenai_llm_from_config(settings.SECONDARY_MODEL)
+        return _make_chatopenai_llm_from_config(settings.secondary_model)
 
     raise ValueError(f"Unknown model kind: {kind}")
