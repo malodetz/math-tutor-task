@@ -11,10 +11,6 @@ def wait_for_problem_node(state: ChatState) -> Command:
     problem = interrupt({
         "question": "✏️ Пришли следующую задачу по математике."
     })
-
-    if problem.strip().lower() in {"q", "quit", "exit"}:
-        return Command(goto="wait_for_problem_node")
-    
     problem = upgrade_inline_latex(problem)
     return Command(
         goto="solver_subgraph",
