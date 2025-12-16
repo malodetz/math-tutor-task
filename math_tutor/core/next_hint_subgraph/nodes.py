@@ -6,6 +6,7 @@ from langgraph.graph import END
 
 from ..prompts import EXPLAINER_PROMPT
 from ..main_graph.state import ChatState
+from ..utils.utils import upgrade_inline_latex
 
 
 
@@ -28,7 +29,8 @@ def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_
             update={'messages': [AIMessage(message)], "hints_index": hints_index}
         )
 
-    message = f"💡 Подсказка номер {hints_index}: {hints[hints_index]}"
+    current_hint = upgrade_inline_latex(hints[hints_index])
+    message = f"💡 Подсказка номер {hints_index}: {current_hint}"
     prefix_message = "Отлично, тогда переходим к следующей подсказке!🎯" if hints_index > 0 else ""
     return Command(
         goto='is_hint_useful_node',
