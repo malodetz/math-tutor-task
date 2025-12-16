@@ -5,3 +5,4 @@ services:
     env_file: .env
     ports:
       - "${PORT:-9000}:${PORT:-9000}"
+      #- "127.0.0.1:${PORT:-9000}:${PORT:-9000}"
