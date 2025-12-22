@@ -3,6 +3,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.types import Command
 
 from ..utils.utils import to_list
+from ..prompts import TOOL_SYSTEM_PROMPTS, DEFAULT_TOOL_SYSTEM_PROMPT_KEY
 
 
 
@@ -13,13 +14,22 @@ class BaseGraph:
     def __init__(self, model1, tool_system_prompt=None, model2=None, show_nodes=None):
         self.model1 = model1
         self.model2 = model2 or self.model1
-        self.tool_system_prompt = tool_system_prompt
+        self.tool_system_prompt = self._resolve_tool_system_prompt(tool_system_prompt)
         self.show_nodes = set(show_nodes or [])
         self.checkpointer = InMemorySaver()
 
         self.graph = self.build_graph()
 
         self._seen_interrupt_ids_by_thread: dict[str, set[str]] = {}
+        
+    def _resolve_tool_system_prompt(self, tool_system_prompt):
+        if tool_system_prompt is None:
+            return TOOL_SYSTEM_PROMPTS[DEFAULT_TOOL_SYSTEM_PROMPT_KEY]
+
+        if isinstance(tool_system_prompt, str) and tool_system_prompt in TOOL_SYSTEM_PROMPTS:
+            return TOOL_SYSTEM_PROMPTS[tool_system_prompt]
+
+        return tool_system_prompt
 
     def build_graph(self):
         raise NotImplementedError
