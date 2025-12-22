@@ -6,7 +6,7 @@ authors = [
     {name = "EvgeniyS99",email = "estrievich@gmail.com"}
 ]
 readme = "README.md"
-requires-python = ">=3.12"
+requires-python = ">=3.12,<4.0.0"
 dependencies = [
     "fastapi (==0.118.0)",
     "gradio (==5.49.0)",
@@ -18,7 +18,8 @@ dependencies = [
     "pydantic (==2.11.5)",
     "pydantic-settings (==2.12.0)",
     "uvicorn (==0.37.0)",
-    "langchain-openai (==0.3.18)"
+    "langchain-openai (==0.3.18)",
+    "langchain-ollama (==0.3.10)"
 ]
 
 
