@@ -9,3 +9,4 @@ class ChatState(TypedDict, total=False):
     hints_index: int
     hints: list
     hint_dialog: Annotated[list, add_messages]
+    solution_questions: list

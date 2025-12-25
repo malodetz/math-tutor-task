@@ -1,8 +1,10 @@
 from langchain_core.messages import AIMessage, HumanMessage
 from langgraph.types import Command, interrupt
+from langchain_core.prompts import ChatPromptTemplate
 
 from .state import ChatState
 from ..utils.utils import upgrade_inline_latex
+from ..prompts import SOLUTION_EXPLAINER_PROMPT
 
 
 
@@ -57,11 +59,53 @@ def ask_mode_node(state: ChatState) -> Command:
     )
 
 def full_solution_node(state: ChatState) -> Command:
-    """Sends the full solution of the problem to the user and returns the graph to waiting for a new one."""
+    """Sends the full solution and asks for follow-up questions."""
     math_solution = state['math_solution'][0].content
     math_solution = upgrade_inline_latex(math_solution)
-    message = f"Полное решение:\n\n{math_solution}"
+    message = f"Полное решение:\n\n{math_solution}\n\nЕсть ли вопросы по решению?"
     return Command(
         update={'messages': [AIMessage(message)],},
-        goto='wait_for_problem_node'
+        goto='solution_questions_node'
     )
+
+
+def solution_questions_node(state: ChatState) -> Command:
+    """Handles user's questions about the full solution."""
+    user_question = interrupt({
+        "question": "Есть ли вопросы по решению? Напиши их (или ответь 'нет')."
+    })
+
+    if str(user_question).strip().lower() in {"нет", "no", "none"}:
+        return Command(
+            goto='wait_for_problem_node',
+            update={'messages': [AIMessage("Отлично! Пришли следующую задачу.")]}
+        )
+
+    return Command(
+        goto='solution_explainer_node',
+        update={
+            'messages': [AIMessage("Давай разберём твой вопрос по решению.")],
+            'solution_questions': [user_question],
+        }
+    )
+
+
+def make_solution_explainer_node(model):
+    prompt_template = ChatPromptTemplate.from_template(SOLUTION_EXPLAINER_PROMPT)
+    chain = prompt_template | model
+
+    def solution_explainer_node(state: ChatState) -> Command:
+        math_solution = state['math_solution'][0].content
+        student_question = state.get('solution_questions', [])[-1]
+        response = chain.invoke({
+            "math_solution": math_solution,
+            "student_question": student_question,
+        })
+        return Command(
+            goto='solution_questions_node',
+            update={
+                "messages": [response],
+            }
+        )
+
+    return solution_explainer_node

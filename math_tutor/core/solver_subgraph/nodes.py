@@ -19,7 +19,12 @@ def make_tool_node(tools):
             tool_name = tool_call["name"]
             tool = tools_by_name[tool_name]
             observation = tool.invoke(tool_call["args"])
-            content = observation.content
+            if hasattr(observation, "content"):
+                content = observation.content
+            elif hasattr(observation, "model_dump_json"):
+                content = observation.model_dump_json()
+            else:
+                content = str(observation)
             result.append(ToolMessage(content=content, tool_call_id=tool_call["id"]))
 
         if tool_name == 'math_solver':

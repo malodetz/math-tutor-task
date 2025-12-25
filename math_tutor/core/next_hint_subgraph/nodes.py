@@ -1,10 +1,15 @@
 from typing import Literal
 from langgraph.types import Command, interrupt
+from langgraph.graph import END
 from langchain_core.messages import AIMessage, HumanMessage
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langgraph.graph import END
+from pydantic import BaseModel, Field
 
-from ..prompts import EXPLAINER_PROMPT
+from ..prompts import (
+    EXPLAINER_PROMPT,
+    GUIDING_QUESTION_PROMPT,
+    EVALUATE_ANSWER_PROMPT,
+)
 from ..main_graph.state import ChatState
 from ..utils.utils import upgrade_inline_latex
 
@@ -15,44 +20,100 @@ EXPLAINER_TEMPLATE = ChatPromptTemplate([
     MessagesPlaceholder('messages')
 ])
 
+GUIDING_QUESTION_TEMPLATE = ChatPromptTemplate.from_template(GUIDING_QUESTION_PROMPT)
+EVALUATE_ANSWER_TEMPLATE = ChatPromptTemplate.from_template(EVALUATE_ANSWER_PROMPT)
 
-def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'is_hint_useful_node']]:
-    """Provides the next hint or reports that all hints have been exhausted."""
-    hints = state.get("hints", [])
-    hints = hints[-1].hints
-    hints_index = state.get("hints_index", 0)
 
-    if hints_index >= len(hints):
-        message = "⚠️ Все подсказки выданы. Присылайте следующую задачу"
+class EvaluateAnswer(BaseModel):
+    is_correct: bool = Field(description="Whether the student's answer is correct.")
+    tutor_reply: str = Field(description="Tutor feedback for the student.")
+
+
+def make_next_hint_node(model):
+    """Creates a node that provides the next hint along with a guiding question."""
+    question_chain = GUIDING_QUESTION_TEMPLATE | model
+
+    def next_hint_node(state: ChatState) -> Command[Literal['output_node', 'evaluate_answer_node']]:
+        hints = state.get("hints", [])
+        hints = hints[-1].hints if hints else []
+        hints_index = state.get("hints_index", 0)
+
+        if hints_index >= len(hints):
+            message = "⚠️ Все подсказки выданы. Присылайте следующую задачу"
+            return Command(
+                goto='output_node',
+                update={'messages': [AIMessage(message)], "hints_index": hints_index}
+            )
+
+        current_hint = upgrade_inline_latex(hints[hints_index])
+        question = question_chain.invoke({"hint": current_hint}).content
+
+        message = f"💡 Подсказка номер {hints_index + 1}: {current_hint}\n\n❓ Вопрос: {question}"
+        prefix_message = "Отлично, давай посмотрим, понял ли ты предыдущую подсказку.🎯" if hints_index > 0 else ""
         return Command(
-            goto='output_node',
-            update={'messages': [AIMessage(message)], "hints_index": hints_index}
+            goto='evaluate_answer_node',
+            update={
+                'messages': [AIMessage(f"{prefix_message}\n\n{message}")],
+                'current_hint': current_hint,
+            }
         )
 
-    current_hint = upgrade_inline_latex(hints[hints_index])
-    message = f"💡 Подсказка номер {hints_index}: {current_hint}"
-    prefix_message = "Отлично, тогда переходим к следующей подсказке!🎯" if hints_index > 0 else ""
-    return Command(
-        goto='is_hint_useful_node',
-        update={
-            'messages': [AIMessage(f"{prefix_message}\n\n{message}")],
-            'hints_index': hints_index + 1
-        }
-    )
+    return next_hint_node
 
-def is_hint_useful_node(state: ChatState) -> Command[Literal['next_hint_node', 'route_to_explainer_cycle']]:
-    """Asks whether the hint was helpful and decides whether to provide the next one or switch to an explanation."""
-    approval = interrupt({
-        "question": "Эта подсказка тебе помогла?",
-        "options": ["Да", "Нет"]
-    })
-    approval = approval.lower()
 
-    if approval in {'Да', 'да'}:
+def make_evaluate_answer_node(model):
+    """Creates a node that evaluates student's answer to the guiding question."""
+    eval_chain = EVALUATE_ANSWER_TEMPLATE | model.with_structured_output(EvaluateAnswer)
+
+    def _extract_math_solution(state: ChatState) -> str:
+        math_solution = state.get("math_solution", "")
+        if isinstance(math_solution, list) and math_solution:
+            last = math_solution[-1]
+            if hasattr(last, "content"):
+                return str(last.content)
+        return str(math_solution or "")
+
+    def evaluate_answer_node(state: ChatState) -> Command[Literal['next_hint_node', 'route_to_explainer_cycle']]:
+        student_answer = interrupt({
+            "question": "Напиши, пожалуйста, свой ответ на вопрос по подсказке:"
+        })
+
+        hints_index = state.get("hints_index", 0)
+        current_hint = state.get("current_hint", "")
+        math_solution = _extract_math_solution(state)
+
+        evaluation = eval_chain.invoke({
+            "hint": current_hint,
+            "student_answer": student_answer,
+            "math_solution": math_solution,
+        })
+
+        feedback_message = AIMessage(content=evaluation.tutor_reply)
+
+        if evaluation.is_correct:
+            return Command(
+                goto="next_hint_node",
+                update={
+                    "messages": [feedback_message],
+                    "hints_index": hints_index + 1,
+                    "hint_dialog": [],
+                }
+            )
+
+        # incorrect answer: keep working with current hint, reuse explainer cycle
         return Command(
-            goto="next_hint_node"
+            goto='route_to_explainer_cycle',
+            update={
+                "messages": [HumanMessage(content=student_answer), feedback_message],
+                "hint_dialog": [
+                    HumanMessage(content=student_answer),
+                    feedback_message,
+                ],
+                "hints_index": hints_index,
+            }
         )
-    return Command(goto='route_to_explainer_cycle')
+
+    return evaluate_answer_node
 
 def make_explainer_node(model):
     """A node that provides a detailed explanation of the latest hint."""
@@ -145,6 +206,7 @@ def output_node(state: ChatState) -> Command[Literal[END]]:
             'hint_dialog': [],
             'hints': [],
             'hints_index': 0,
-            'math_solution': ""
+            'math_solution': "",
+            'current_hint': "",
         }
     )

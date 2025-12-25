@@ -8,9 +8,13 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class ModelSettings(BaseModel):
+    backend: Literal["openai", "ollama"] = Field(
+        default="openai",
+        description="LLM backend to use."
+    )
     base_url: str = Field(description="LLM base URL")
-    api_key: str = Field(description="LLM API key ")
-    model_name: str = Field(description="LLM model name")
+    api_key: str = Field(default="", description="LLM API key (not required for Ollama)")
+    model_name: str = Field(description="LLM model name (or Ollama model)")
 
     temperature: float = 0.01
     stream_usage: bool = True

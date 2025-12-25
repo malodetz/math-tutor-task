@@ -10,16 +10,13 @@ RUN groupadd -r user && useradd -r -g user user
 # создает рабочую директорию /app внутри контейнера
 WORKDIR /app
 
-# копирует файлы Poetry и назначает владельцем пользователя `user`
-COPY --chown=user:user pyproject.toml poetry.lock /app
+# копирует pyproject и назначает владельцем пользователя `user`
+COPY --chown=user:user pyproject.toml README.md /app/
 
-# устанавливает poetry в python
-RUN pip install poetry
-# запрещает Poetry создавать виртуальное окружение вне проекта —
-# virtualenv появится в .venv/ внутри /app
-RUN poetry config virtualenvs.in-project true
-# устанавливает зависимости проекта из pyproject.toml и poetry.lock 
-RUN poetry install --no-root
+# устанавливает uv для управления зависимостями
+RUN pip install uv
+# синхронизирует зависимости проекта из pyproject.toml
+RUN uv sync
 
 # копирует исходный код из репозитория в рабочую директорию контейнера
 COPY --chown=user:user math_tutor /app/math_tutor
@@ -27,5 +24,8 @@ COPY --chown=user:user math_tutor /app/math_tutor
 # переключаемся на юзера
 USER user
 
+# Устанавливаем переменные окружения для кэша uv
+ENV UV_CACHE_DIR=/tmp/.uv-cache
+
 # команда, которая выполняется при запуске контейнера
-CMD ["poetry", "run", "python", "-m", "math_tutor.app.run_app"]
+CMD ["uv", "run", "python", "-m", "math_tutor.app.run_app"]

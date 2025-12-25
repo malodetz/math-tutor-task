@@ -1,0 +1,66 @@
+services:
+  web:
+    build: .
+    container_name: math_tutor_app
+    env_file: .env
+    ports:
+      - "${PORT:-9000}:${PORT:-9000}"
+    depends_on:
+      - ollama
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: math_tutor_ollama
+    restart: unless-stopped
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama:/root/.ollama
+    environment:
+      - OLLAMA_KEEP_ALIVE=24h
+      # Pull the same model that the application is configured to use.
+      # Fallback keeps a safe default if PRIMARY_MODEL__MODEL_NAME is not set.
+      - OLLAMA_MODEL=${PRIMARY_MODEL__MODEL_NAME:-qwen2.5:7b-instruct}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        MODEL_NAME="$${OLLAMA_MODEL:-qwen2.5:7b-instruct}"
+
+        if [ -z "$${MODEL_NAME}" ]; then
+          echo "OLLAMA_MODEL is empty. Set PRIMARY_MODEL__MODEL_NAME or OLLAMA_MODEL."
+          exit 1
+        fi
+
+        # Start Ollama in the background
+        /bin/ollama serve &
+        pid=$!
+
+        # Wait for Ollama to start
+        echo "Waiting for Ollama to start..."
+        while ! ollama list > /dev/null 2>&1; do
+          sleep 1
+        done
+
+        # Pull the model
+        echo "Pulling model $${MODEL_NAME}..."
+        if ! ollama pull "$${MODEL_NAME}"; then
+          echo "Failed to pull model $${MODEL_NAME}. Check the model name or network and restart."
+          exit 1
+        fi
+
+        echo "Available models after pull:"
+        ollama list
+
+        # Wait for the process to finish
+        wait $pid
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+
+volumes:
+  ollama:
+

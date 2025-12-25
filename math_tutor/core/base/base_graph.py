@@ -111,7 +111,25 @@ class BaseGraph:
                             answer_buffer += "\n\n" + text
 
             elif mode == 'messages':
-                raise NotImplementedError("Реализуйте mode='messages'")
+                node_name = None
+                msg_chunk = chunk
+                if isinstance(chunk, tuple) and len(chunk) == 2:
+                    node_name, msg_chunk = chunk
+
+                # skip nodes we do not want to show
+                if node_name is not None and self.show_nodes and node_name not in self.show_nodes:
+                    continue
+
+                content = None
+                if hasattr(msg_chunk, "content"):
+                    content = msg_chunk.content
+                elif isinstance(msg_chunk, str):
+                    content = msg_chunk
+
+                if content:
+                    if isinstance(content, list):
+                        content = "".join([part for part in content if isinstance(part, str)])
+                    answer_buffer += str(content)
 
         yield {
             "answer": answer_buffer,
